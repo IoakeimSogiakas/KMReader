@@ -9,6 +9,7 @@ struct ContentView: View {
   private enum ProtectedAccessGate: Equatable {
     case checking
     case awaitingFallback
+    case switchingToFallback
     case unlocked(instanceId: String, protected: Bool)
   }
 
@@ -64,6 +65,8 @@ struct ContentView: View {
 
   private var protectedAccessTaskID: String {
     guard isLoggedIn else { return "logged-out" }
+    // Restarts the view task once the switch is over.
+    guard protectedAccessGate != .switchingToFallback else { return "switching" }
     return current.instanceId
   }
 
@@ -239,8 +242,13 @@ struct ContentView: View {
       return false
     }
 
+    // A switch clears the instance id midway; nothing may render until it ends.
+    guard protectedAccessGate != .switchingToFallback else { return false }
+
     let instanceId = current.instanceId
-    let wasRenderable = hasRenderableAccessForCurrentInstance
+    #if os(iOS)
+      let wasRenderable = hasRenderableAccessForCurrentInstance
+    #endif
     protectedAccessGate = .checking
 
     guard !instanceId.isEmpty else {
@@ -252,8 +260,12 @@ struct ContentView: View {
       if allowsFallback, !wasRenderable,
         await ProtectedServerFallbackService.isFallbackRequired(instanceId: instanceId)
       {
+        guard protectedAccessGate == .checking, current.instanceId == instanceId else {
+          return false
+        }
+        protectedAccessGate = .switchingToFallback
         await ProtectedServerFallbackService.switchAway(authViewModel: authViewModel)
-        // The new instance id restarts the view task, which unlocks it.
+        protectedAccessGate = .checking
         return false
       }
     #endif

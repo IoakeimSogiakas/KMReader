@@ -23,6 +23,7 @@ struct ServerListView: View {
   @AppStorage("currentAccount") private var current: Current = .init()
   @AppStorage("isLoggedInV2") private var isLoggedIn: Bool = false
   @AppStorage("showProtectedServers") private var showProtectedServers: Bool = false
+  @AppStorage("protectedServerAutoSwitch") private var protectedServerAutoSwitch: Bool = false
 
   @State private var allInstances: [ServerDisplayItem] = []
   @State private var instancePendingDeletion: ServerDisplayItem?
@@ -205,6 +206,7 @@ struct ServerListView: View {
       }
     }
     .formStyle(.grouped)
+    .animation(.appCurve(0.2), value: protectedServerAutoSwitch)
     #if os(iOS) || os(macOS)
       .scrollContentBackground(.hidden)
       .refreshable {
