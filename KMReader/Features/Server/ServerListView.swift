@@ -59,6 +59,10 @@ struct ServerListView: View {
     return canShowProtectedServers ? komgaInstances : komgaInstances.filter { !$0.protected }
   }
 
+  private var fallbackCandidates: [ServerDisplayItem] {
+    allInstances.filter { $0.id != LocalInstance.id && !$0.protected }
+  }
+
   var body: some View {
     Form {
       if protectedServerCount > 0 {
@@ -71,6 +75,12 @@ struct ServerListView: View {
           }
           .disabled(isAuthenticatingProtectedServers)
         }
+
+        #if os(iOS)
+          if canShowProtectedServers {
+            ProtectedServerFallbackSection(servers: fallbackCandidates)
+          }
+        #endif
       }
 
       Section(header: introHeader, footer: footerText) {
