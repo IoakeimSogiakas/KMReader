@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - feature/protected-auto-switch
+      - feature/protected-auto-switch-blur
 
 permissions:
   contents: write
