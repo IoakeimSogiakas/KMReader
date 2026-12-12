@@ -162,9 +162,17 @@ struct ContentView: View {
               await InstanceLifecycleCoordinator.shared.handleScenePhase(.active)
             }
           } else if phase == .inactive {
+            #if os(iOS)
+              if AppConfig.protectedServerAutoSwitch,
+                case .unlocked(_, let protected) = protectedAccessGate,
+                protected
+              {
+                showPrivacyBlur = true
+              }
+            #endif
             // Lift the mask as soon as the app starts coming forward so the
             // snapshot cross-fade reveals live content. Skip when
-            // reauthentication is due — content is only swapped for the
+            // reauthentication is due â€” content is only swapped for the
             // splash at .active.
             if oldPhase == .background && !shouldReauthenticateProtectedCurrentInstance {
               withAnimation(.appCurve(0.2)) {
