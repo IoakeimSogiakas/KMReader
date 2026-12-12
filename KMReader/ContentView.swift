@@ -172,7 +172,7 @@ struct ContentView: View {
             #endif
             // Lift the mask as soon as the app starts coming forward so the
             // snapshot cross-fade reveals live content. Skip when
-            // reauthentication is due â€” content is only swapped for the
+            // reauthentication is due — content is only swapped for the
             // splash at .active.
             if oldPhase == .background && !shouldReauthenticateProtectedCurrentInstance {
               withAnimation(.appCurve(0.2)) {
