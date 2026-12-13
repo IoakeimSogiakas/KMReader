@@ -163,6 +163,7 @@ struct ContentView: View {
             }
           } else if phase == .inactive {
             #if os(iOS)
+              // Mask before the app switcher snapshot, which can precede .background.
               if AppConfig.protectedServerAutoSwitch,
                 case .unlocked(_, let protected) = protectedAccessGate,
                 protected
@@ -180,7 +181,7 @@ struct ContentView: View {
               }
             }
           } else if phase == .background {
-            // Mask only on real backgrounding, not .inactive, so the
+            // The general privacy mask applies only on real backgrounding, so the
             // swipe-to-switcher gesture keeps showing live content. No
             // fade-in here: the switcher snapshot is taken while the
             // animation is still running and would capture the mask
@@ -208,7 +209,11 @@ struct ContentView: View {
     #if os(iOS) || os(tvOS)
       .environment(\.zoomNamespace, zoomNamespace)
       .overlay {
-        ReaderOverlay(namespace: zoomNamespace, readerPresentation: readerPresentation)
+        ReaderOverlay(
+          namespace: zoomNamespace,
+          readerPresentation: readerPresentation,
+          masksContent: showPrivacyBlur && AppConfig.protectedServerAutoSwitch
+        )
       }
     #endif
     #if os(iOS) || os(tvOS)
