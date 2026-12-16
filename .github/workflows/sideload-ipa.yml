@@ -1,0 +1,49 @@
+name: Sideload IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/protected-auto-switch-blur
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Archive without signing
+        run: |
+          xcodebuild archive \
+            -project KMReader.xcodeproj \
+            -scheme KMReader \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/KMReader.xcarchive \
+            -skipMacroValidation -skipPackagePluginValidation \
+            CODE_SIGNING_ALLOWED=NO \
+            -quiet
+
+      - name: Package IPA
+        run: |
+          mkdir Payload
+          cp -R build/KMReader.xcarchive/Products/Applications/KMReader.app Payload/
+          # Widgets need extra App IDs when sideloading, so leave them out.
+          rm -rf Payload/KMReader.app/PlugIns
+          zip -qry KMReader.ipa Payload
+
+      - name: Upload to a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "sideload-${{ github.run_number }}" KMReader.ipa \
+            --draft --target "${{ github.sha }}" \
+            --title "Sideload build ${{ github.run_number }}" \
+            --notes "Unsigned build of ${{ github.sha }}"
